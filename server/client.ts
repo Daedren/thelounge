@@ -832,7 +832,7 @@ class Client {
 		}
 
 		if (client.awayMessage && _.size(client.attachedClients) === 0) {
-			const delay = Config.values.autoAwayDelay;
+			const delay = client.getAutoAwayDelay();
 
 			if (delay > 0) {
 				client.autoAwayTimer = setTimeout(() => {
@@ -847,6 +847,22 @@ class Client {
 				client.setAutoAway();
 			}
 		}
+	}
+
+	// Seconds to wait before setting away. The user's own setting (Settings > General)
+	// wins; otherwise the server's autoAwayDelay config value is used.
+	getAutoAwayDelay(): number {
+		const setting = this.config.clientSettings.autoAwayDelay;
+
+		if (setting !== undefined && setting !== null && setting !== "") {
+			const seconds = Number(setting);
+
+			if (Number.isFinite(seconds) && seconds >= 0) {
+				return seconds;
+			}
+		}
+
+		return Config.values.autoAwayDelay;
 	}
 
 	private setAutoAway() {

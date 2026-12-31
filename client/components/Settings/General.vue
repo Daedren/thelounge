@@ -85,6 +85,19 @@
 					placeholder="Away message if The Lounge is not open"
 				/>
 			</label>
+
+			<label class="opt">
+				<span>Seconds to wait before going away (0 for immediately)</span>
+				<input
+					id="autoAwayDelay"
+					:value="store.state.settings.autoAwayDelay"
+					type="number"
+					name="autoAwayDelay"
+					class="input"
+					min="0"
+					step="1"
+				/>
+			</label>
 		</div>
 	</div>
 </template>

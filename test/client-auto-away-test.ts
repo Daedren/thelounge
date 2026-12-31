@@ -137,6 +137,35 @@ describe("Client automatic away", function () {
 		sinon.assert.notCalled(raw);
 	});
 
+	it("uses the user's autoAwayDelay setting over the config value", function () {
+		client.config.clientSettings.autoAwayDelay = 60;
+
+		client.clientDetach("socket-1");
+		vi.advanceTimersByTime(59_999);
+		sinon.assert.notCalled(raw);
+
+		vi.advanceTimersByTime(1);
+		sinon.assert.calledOnce(raw);
+	});
+
+	it("accepts a numeric string from the settings form", function () {
+		client.config.clientSettings.autoAwayDelay = "0";
+
+		client.clientDetach("socket-1");
+		sinon.assert.calledOnceWithExactly(raw, "AWAY", "Gone fishing");
+	});
+
+	it("falls back to the config value when the user's setting is invalid", function () {
+		client.config.clientSettings.autoAwayDelay = "-5";
+		expect(client.getAutoAwayDelay()).toBe(300);
+
+		client.config.clientSettings.autoAwayDelay = "";
+		expect(client.getAutoAwayDelay()).toBe(300);
+
+		client.config.clientSettings.autoAwayDelay = "soon";
+		expect(client.getAutoAwayDelay()).toBe(300);
+	});
+
 	it("cancels the pending timer when the client quits", function () {
 		client.clientDetach("socket-1");
 		client.quit();
