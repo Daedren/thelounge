@@ -13,6 +13,26 @@
 				&times;
 			</button>
 		</div>
+		<div
+			v-if="showFormatToolbar"
+			class="format-toolbar"
+			role="toolbar"
+			aria-label="Text formatting"
+		>
+			<button
+				v-for="format in formatButtons"
+				:key="format.key"
+				type="button"
+				class="format-toolbar-button"
+				:class="format.className"
+				:aria-label="format.label"
+				:title="format.label"
+				@mousedown.prevent
+				@click="applyFormatting(format.key)"
+			>
+				{{ format.text }}
+			</button>
+		</div>
 		<span id="upload-progressbar" />
 		<span id="nick">{{ network.nick }}</span>
 		<label for="input" class="sr-only">Message input</label>
@@ -28,6 +48,14 @@
 			@input="setPendingMessage"
 			@keypress.enter.exact.prevent="onSubmit"
 			@blur="onBlur"
+		/>
+		<button
+			id="format"
+			type="button"
+			aria-label="Toggle text formatting"
+			:aria-expanded="showFormatToolbar"
+			@mousedown.prevent
+			@click="toggleFormatToolbar"
 		/>
 		<span
 			v-if="store.state.serverConfiguration?.fileUpload"
@@ -91,6 +119,22 @@ const formattingHotkeys = {
 	"mod+s": "\x1e",
 	"mod+m": "\x11",
 };
+
+// Buttons for the mobile formatting toolbar, keyed like formattingHotkeys
+const formatButtons: {
+	key: keyof typeof formattingHotkeys;
+	label: string;
+	text: string;
+	className: string;
+}[] = [
+	{key: "mod+b", label: "Bold", text: "B", className: "format-bold"},
+	{key: "mod+i", label: "Italic", text: "I", className: "format-italic"},
+	{key: "mod+u", label: "Underline", text: "U", className: "format-underline"},
+	{key: "mod+s", label: "Strikethrough", text: "S", className: "format-strike"},
+	{key: "mod+m", label: "Monospace", text: "M", className: "format-mono"},
+	{key: "mod+k", label: "Color", text: "C", className: "format-color"},
+	{key: "mod+o", label: "Clear formatting", text: "Tx", className: "format-clear"},
+];
 
 // Autocomplete bracket and quote characters like in a modern IDE
 // For example, select `text`, press `[` key, and it becomes `[text]`
@@ -334,12 +378,35 @@ export default defineComponent({
 			}
 		};
 
+		const showFormatToolbar = ref(false);
+
+		const toggleFormatToolbar = () => {
+			showFormatToolbar.value = !showFormatToolbar.value;
+		};
+
+		// Applies the same wrapping as the keyboard shortcuts. Focus stays in the
+		// textarea (see @mousedown.prevent), so the virtual keyboard does not close
+		const applyFormatting = (key: keyof typeof formattingHotkeys) => {
+			const el = input.value;
+
+			if (!el) {
+				return;
+			}
+
+			const modifier = formattingHotkeys[key];
+
+			wrapCursor(el, modifier, el.selectionStart === el.selectionEnd ? "" : modifier);
+			el.focus();
+		};
+
 		watch(
 			() => props.channel.id,
 			() => {
 				if (autocompletionRef.value) {
 					autocompletionRef.value.hide();
 				}
+
+				showFormatToolbar.value = false;
 			}
 		);
 
@@ -471,6 +538,10 @@ export default defineComponent({
 			onSubmit,
 			setPendingMessage,
 			cancelReply,
+			showFormatToolbar,
+			toggleFormatToolbar,
+			applyFormatting,
+			formatButtons,
 		};
 	},
 });
