@@ -6,9 +6,11 @@ import {store} from "../store";
 import parseIrcUri from "../helpers/parseIrcUri";
 import {ClientNetwork, ClientChan} from "../types";
 import {SharedNetwork, SharedNetworkChan} from "../../../shared/types/network";
+import {loadPinnedChannels} from "./pinned";
 
 socket.on("init", async function (data) {
 	store.commit("networks", mergeNetworkData(data.networks));
+	loadPinnedChannels(data.pinnedChannels);
 	store.commit("isConnected", true);
 	store.commit("currentUserVisibleError", null);
 

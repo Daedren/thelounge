@@ -35,6 +35,7 @@ import type {
 	AuthPerformData,
 } from "../shared/types/socket-events";
 import {ChanType} from "../shared/types/chan";
+import {sanitizePinnedChannels} from "../shared/pinnedChannels";
 import {
 	LockedSharedConfiguration,
 	SharedConfiguration,
@@ -783,6 +784,20 @@ function initializeClient(
 			}
 		});
 
+		socket.on("pinned:set", (data) => {
+			if (typeof data !== "object" || data === null) {
+				return;
+			}
+
+			const channels = sanitizePinnedChannels((data as {channels?: unknown}).channels);
+
+			client.config.pinnedChannels = channels;
+			client.save();
+
+			// Pass the list to all of this user's clients, so pins update live everywhere
+			client.emit("pinned:all", {channels});
+		});
+
 		socket.on("setting:get", () => {
 			if (!Object.prototype.hasOwnProperty.call(client.config, "clientSettings")) {
 				socket.emit("setting:all", {});
@@ -872,6 +887,8 @@ function initializeClient(
 				network.getFilteredClone(openChannel, lastMessage)
 			),
 			token: tokenToSend,
+			// null tells the client that pins are kept in its own browser storage (public mode)
+			pinnedChannels: Config.values.public ? null : client.config.pinnedChannels || [],
 		});
 		socket.emit("commands", inputs.getCommands());
 	};

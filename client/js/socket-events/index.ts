@@ -21,6 +21,7 @@ import "./sessions_list";
 import "./configuration";
 import "./changelog";
 import "./setting";
+import "./pinned";
 import "./history_clear";
 import "./mentions";
 import "./search";

@@ -1,10 +1,11 @@
-import {describe, it, expect, beforeEach, vi} from "vitest";
+import {describe, it, expect, beforeEach} from "vitest";
 import {
+	canPinChannel,
+	getPinnedChannels,
 	isPinnedChannel,
 	setPinnedChannel,
-	canPinChannel,
+	setPinnedChannels,
 } from "../../../client/js/helpers/pinnedChannels";
-import storage from "../../../client/js/localStorage";
 import type {ClientChan, ClientNetwork} from "../../../client/js/types";
 import {ChanType} from "../../../shared/types/chan";
 
@@ -12,14 +13,8 @@ const network = (uuid: string) => ({uuid} as unknown as ClientNetwork);
 const chan = (name: string, type = ChanType.CHANNEL) => ({name, type} as unknown as ClientChan);
 
 describe("pinnedChannels", () => {
-	let data: Map<string, string>;
-
 	beforeEach(() => {
-		data = new Map();
-		vi.spyOn(storage, "get").mockImplementation((key: string) => data.get(key) ?? null);
-		vi.spyOn(storage, "set").mockImplementation((key: string, value: string) => {
-			data.set(key, value);
-		});
+		setPinnedChannels([]);
 	});
 
 	it("pins a channel and keeps it separate per network", () => {
@@ -40,18 +35,29 @@ describe("pinnedChannels", () => {
 		expect(isPinnedChannel(net, chan("#lounge"))).toBe(true);
 	});
 
-	it("unpins and persists the list to storage", () => {
+	it("unpins a channel", () => {
 		const net = network("ddd");
 
 		setPinnedChannel(net, chan("#lounge"), true);
-		expect(JSON.parse(data.get("thelounge.channels.pinned") ?? "[]")).toContain(
-			"ddd\u0000#lounge"
-		);
-
 		setPinnedChannel(net, chan("#lounge"), false);
 
 		expect(isPinnedChannel(net, chan("#lounge"))).toBe(false);
-		expect(data.get("thelounge.channels.pinned")).not.toContain("ddd\u0000#lounge");
+		expect(getPinnedChannels()).toEqual([]);
+	});
+
+	it("loads a list from the server, replacing what was there", () => {
+		setPinnedChannel(network("old"), chan("#gone"), true);
+
+		setPinnedChannels([
+			{networkUuid: "eee", name: "#one"},
+			{networkUuid: "fff", name: "bob"},
+		]);
+
+		expect(getPinnedChannels()).toEqual([
+			{networkUuid: "eee", name: "#one"},
+			{networkUuid: "fff", name: "bob"},
+		]);
+		expect(isPinnedChannel(network("old"), chan("#gone"))).toBe(false);
 	});
 
 	it("only allows channels and queries to be pinned", () => {
