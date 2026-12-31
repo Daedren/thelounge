@@ -457,17 +457,58 @@ describe("SQLite Message Storage", function () {
 				} as any)
 			);
 
+			// full text search matches whole words, every word has to match
 			assertResults("foo", ["foo % bar _ baz", "foo bar x baz"]);
-			assertResults("%", ["foo % bar _ baz"]);
-			assertResults("foo % bar ", ["foo % bar _ baz"]);
-			assertResults("_", ["foo % bar _ baz"]);
-			assertResults("bar _ baz", ["foo % bar _ baz"]);
+			assertResults("foo bar", ["foo % bar _ baz", "foo bar x baz"]);
+			assertResults("bar _ baz", ["foo % bar _ baz", "foo bar x baz", "bar @ baz"]);
+			assertResults("x baz", ["foo bar x baz"]);
+			assertResults("fo", []);
+			// punctuation and operators are not special
+			assertResults("%", []);
+			assertResults("_", []);
+			assertResults("@", []);
 			assertResults("%%", []);
-			assertResults("@%", []);
-			assertResults("@", ["bar @ baz"]);
+			assertResults("AND", []);
+			assertResults('"foo"', ["foo % bar _ baz", "foo bar x baz"]);
 		} finally {
 			Config.values.maxHistory = originalMaxHistory;
 		}
+	});
+
+	it("should match stemmed words in search", function () {
+		store.index(
+			{uuid: "stemming-network"} as any,
+			{name: "#stemming"} as any,
+			new Msg({time: 123456800, text: "we were working on it"} as any)
+		);
+
+		const search = store.search({
+			searchTerm: "work",
+			networkUuid: "stemming-network",
+			channelName: "",
+			offset: 0,
+		});
+		expect(search.results.map((i) => i.text)).to.deep.equal(["we were working on it"]);
+	});
+
+	it("should drop deleted messages from the search index", function () {
+		const before = store.search({
+			searchTerm: "working",
+			networkUuid: "stemming-network",
+			channelName: "#stemming",
+			offset: 0,
+		});
+		expect(before.results).to.have.lengthOf(1);
+
+		store.deleteChannel({uuid: "stemming-network"} as any, {name: "#stemming"} as any);
+
+		const after = store.search({
+			searchTerm: "working",
+			networkUuid: "stemming-network",
+			channelName: "",
+			offset: 0,
+		});
+		expect(after.results).to.have.lengthOf(0);
 	});
 
 	it("should be able to downgrade", function () {

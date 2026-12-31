@@ -14,7 +14,37 @@ import {SearchQuery, SearchResponse} from "../../../shared/types/storage";
 type Migration = {version: number; stmts: string[]};
 type Rollback = {version: number; rollback_forbidden?: boolean; stmts: string[]};
 
-export const currentSchemaVersion = 1784073600000; // use `new Date().getTime()`
+export const currentSchemaVersion = 1785196800000; // use `new Date().getTime()`
+
+// Full text search index over the text of searchable messages.
+// It is a standalone FTS5 table whose rowid mirrors messages.id, kept in sync by triggers.
+const ftsStatements = [
+	"CREATE VIRTUAL TABLE msg_fts USING fts5(text, tokenize='porter unicode61 remove_diacritics 2')",
+	`CREATE TRIGGER msg_fts_insert AFTER INSERT ON messages
+		WHEN new.type IN ('message', 'action', 'notice')
+		BEGIN
+			INSERT INTO msg_fts(rowid, text) VALUES (new.id, json_extract(new.msg, '$.text'));
+		END`,
+	`CREATE TRIGGER msg_fts_delete AFTER DELETE ON messages
+		WHEN old.type IN ('message', 'action', 'notice')
+		BEGIN
+			DELETE FROM msg_fts WHERE rowid = old.id;
+		END`,
+	`CREATE TRIGGER msg_fts_update AFTER UPDATE ON messages
+		BEGIN
+			DELETE FROM msg_fts WHERE rowid = old.id;
+			INSERT INTO msg_fts(rowid, text)
+				SELECT new.id, json_extract(new.msg, '$.text')
+				WHERE new.type IN ('message', 'action', 'notice');
+		END`,
+];
+
+const ftsRollbackStatements = [
+	"DROP TRIGGER IF EXISTS msg_fts_update",
+	"DROP TRIGGER IF EXISTS msg_fts_delete",
+	"DROP TRIGGER IF EXISTS msg_fts_insert",
+	"DROP TABLE IF EXISTS msg_fts",
+];
 
 // Desired schema, adapt to the newest version and add migrations to the array below
 const schema = [
@@ -36,6 +66,7 @@ const schema = [
 	// needed for efficient getMessages queries
 	"CREATE INDEX network_channel_time ON messages (network, channel, time)",
 	"CREATE INDEX msgid_idx ON messages (msgid)",
+	...ftsStatements,
 ];
 
 // the migrations will be executed in an exclusive transaction as a whole
@@ -88,6 +119,16 @@ export const migrations: Migration[] = [
 			"CREATE INDEX msgid_idx ON messages (msgid)",
 		],
 	},
+	{
+		version: 1785196800000,
+		stmts: [
+			...ftsStatements,
+			// backfill the index with the messages that already exist
+			`INSERT INTO msg_fts(rowid, text)
+				SELECT id, json_extract(msg, '$.text') FROM messages
+				WHERE type IN ('message', 'action', 'notice')`,
+		],
+	},
 ];
 
 // down migrations need to restore the state of the prior version.
@@ -115,6 +156,10 @@ export const rollbacks: Rollback[] = [
 	{
 		version: 1784073600000,
 		stmts: ["DROP INDEX msgid_idx", "ALTER TABLE messages DROP COLUMN msgid"],
+	},
+	{
+		version: 1785196800000,
+		stmts: ftsRollbackStatements,
 	},
 ];
 
@@ -457,26 +502,29 @@ class SqliteMessageStorage implements SearchableMessageStorage {
 			);
 		}
 
-		// Using the '@' character to escape '%' and '_' in patterns.
-		const escapedSearchTerm = query.searchTerm.replace(/([%_@])/g, "@$1");
+		const ftsQuery = toFtsQuery(query.searchTerm);
+
+		if (ftsQuery === null) {
+			return {...query, results: []};
+		}
 
 		let select =
-			"SELECT msg, type, time, network, channel, msgid FROM messages WHERE type = 'message' AND json_extract(msg, '$.text') LIKE ? ESCAPE '@'";
-		const params: (string | number)[] = [`%${escapedSearchTerm}%`];
+			"SELECT m.msg, m.type, m.time, m.network, m.channel, m.msgid FROM msg_fts JOIN messages m ON m.id = msg_fts.rowid WHERE msg_fts MATCH ? AND m.type = 'message'";
+		const params: (string | number)[] = [ftsQuery];
 
 		if (query.networkUuid) {
-			select += " AND network = ? ";
+			select += " AND m.network = ? ";
 			params.push(query.networkUuid);
 		}
 
 		if (query.channelName) {
-			select += " AND channel = ? ";
+			select += " AND m.channel = ? ";
 			params.push(query.channelName.toLowerCase());
 		}
 
 		const maxResults = 100;
 
-		select += " ORDER BY time DESC, id DESC LIMIT ? OFFSET ? ";
+		select += " ORDER BY m.time DESC, m.id DESC LIMIT ? OFFSET ? ";
 		params.push(maxResults);
 		params.push(query.offset);
 
@@ -537,6 +585,19 @@ class SqliteMessageStorage implements SearchableMessageStorage {
 	canProvideMessages() {
 		return this.isEnabled;
 	}
+}
+
+// Turns free text into an FTS5 query. Every whitespace separated word must match
+// (implicit AND). Words are quoted so FTS5 operators like AND/OR/NOT or '-' are treated as text.
+// Returns null when the input contains no searchable words.
+export function toFtsQuery(searchTerm: string): string | null {
+	const words = searchTerm.split(/\s+/).filter((word) => word.length > 0);
+	const quoted = words
+		.map((word) => word.replace(/"/g, '""'))
+		.filter((word) => /[\p{L}\p{N}]/u.test(word))
+		.map((word) => `"${word}"`);
+
+	return quoted.length > 0 ? quoted.join(" ") : null;
 }
 
 // TODO: type any
