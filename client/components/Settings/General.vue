@@ -84,6 +84,24 @@
 					placeholder="Away message"
 				/>
 			</div>
+			<div>
+				<label for="autoAwayDelay" class="setting-row-text">
+					<div class="setting-row-label">Automatic away delay</div>
+					<div class="setting-row-description">
+						Seconds to wait after the last client disconnects before going away. 0 for
+						immediately.
+					</div>
+				</label>
+				<input
+					id="autoAwayDelay"
+					:value="store.state.settings.autoAwayDelay"
+					type="number"
+					name="autoAwayDelay"
+					class="input"
+					min="0"
+					step="1"
+				/>
+			</div>
 		</SettingCard>
 	</div>
 </template>

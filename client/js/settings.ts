@@ -63,6 +63,10 @@ const defaultConfig = {
 		default: "",
 		sync: "always",
 	},
+	autoAwayDelay: {
+		default: 300,
+		sync: "always",
+	},
 	typing: {
 		default: "receive",
 	},

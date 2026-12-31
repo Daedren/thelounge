@@ -112,6 +112,9 @@ module.exports = {
 	//
 	// Set this to `0` to set away immediately when the last client disconnects.
 	//
+	// Users can change this per account in Settings > General, which takes
+	// precedence over this value.
+	//
 	// This value is set to `300` seconds (5 minutes) by default.
 	autoAwayDelay: 300,
 
