@@ -102,6 +102,19 @@ module.exports = {
 	// This value is set to `"default"` by default.
 	theme: "default",
 
+	// ### `autoAwayDelay`
+	//
+	// When a user has an automatic away message set in the client settings,
+	// The Lounge sets the user as away on all networks once the last client
+	// disconnects. This value sets the number of seconds to wait after the last
+	// client disconnects before doing so. If a client reconnects within that
+	// time, the away status is never set.
+	//
+	// Set this to `0` to set away immediately when the last client disconnects.
+	//
+	// This value is set to `300` seconds (5 minutes) by default.
+	autoAwayDelay: 300,
+
 	// ### `prefetch`
 	//
 	// When set to `true`, The Lounge will load thumbnails and site descriptions

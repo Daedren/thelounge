@@ -98,6 +98,9 @@ class Client {
 	attachedClients!: {
 		[socketId: string]: {token: string; openChannel: number};
 	};
+	// Pending automatic away, started when the last client detaches
+	autoAwayTimer?: NodeJS.Timeout;
+	isQuitting!: boolean;
 	config!: UserConfig;
 	id: string;
 	idMsg!: number;
@@ -119,6 +122,7 @@ class Client {
 			awayMessage: "",
 			lastActiveChannel: -1,
 			attachedClients: {},
+			isQuitting: false,
 			config: config,
 			idChan: 1,
 			idMsg: 1,
@@ -794,6 +798,11 @@ class Client {
 	}
 
 	quit(signOut?: boolean) {
+		// Set before disconnecting sockets: their "disconnect" handlers call
+		// clientDetach() on the next tick, and must not re-arm the away timer.
+		this.isQuitting = true;
+		this.clearAutoAwayTimer();
+
 		const sockets = this.manager.sockets.sockets;
 		const room = sockets.adapter.rooms.get(this.id);
 
@@ -828,7 +837,10 @@ class Client {
 	clientAttach(socketId: string, token: string) {
 		const client = this;
 
-		if (client.awayMessage && _.size(client.attachedClients) === 0) {
+		if (client.autoAwayTimer) {
+			// Reattached before the delay expired: AWAY was never sent, so there is nothing to clear
+			client.clearAutoAwayTimer();
+		} else if (client.awayMessage && _.size(client.attachedClients) === 0) {
 			client.networks.forEach(function (network) {
 				// Only remove away on client attachment if
 				// there is no away message on this network
@@ -847,14 +859,42 @@ class Client {
 
 		delete this.attachedClients[socketId];
 
+		if (client.isQuitting || client.autoAwayTimer) {
+			return;
+		}
+
 		if (client.awayMessage && _.size(client.attachedClients) === 0) {
-			client.networks.forEach(function (network) {
-				// Only set away on client deattachment if
-				// there is no away message on this network
-				if (network.irc && !network.awayMessage) {
-					network.irc.raw("AWAY", client.awayMessage);
-				}
-			});
+			const delay = Config.values.autoAwayDelay;
+
+			if (delay > 0) {
+				client.autoAwayTimer = setTimeout(() => {
+					client.autoAwayTimer = undefined;
+
+					// Only mark away if nobody came back in the meantime
+					if (_.size(client.attachedClients) === 0) {
+						client.setAutoAway();
+					}
+				}, delay * 1000);
+			} else {
+				client.setAutoAway();
+			}
+		}
+	}
+
+	private setAutoAway() {
+		this.networks.forEach((network) => {
+			// Only set away on client deattachment if
+			// there is no away message on this network
+			if (network.irc && !network.awayMessage) {
+				network.irc.raw("AWAY", this.awayMessage);
+			}
+		});
+	}
+
+	private clearAutoAwayTimer() {
+		if (this.autoAwayTimer) {
+			clearTimeout(this.autoAwayTimer);
+			this.autoAwayTimer = undefined;
 		}
 	}
 
