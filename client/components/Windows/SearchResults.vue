@@ -44,6 +44,7 @@
 							</button>
 						</div>
 
+						<div v-if="jumpNotice" class="search-status">{{ jumpNotice }}</div>
 						<div
 							v-if="store.state.messageSearchPendingQuery && !offset"
 							class="search-status"
@@ -63,7 +64,7 @@
 								v-for="(message, id) in messages"
 								:key="message.id"
 								class="result"
-								@click="jump(message, id)"
+								@click="jump(message)"
 							>
 								<DateMarker
 									v-if="shouldDisplayDateMarker(message, id)"
@@ -241,10 +242,52 @@ export default defineComponent({
 			el.scrollTop = el.scrollHeight;
 		};
 
-		const jump = (message: ClientMessage, id: number) => {
-			// TODO: Implement jumping to messages!
-			// This is difficult because it means client will need to handle a potentially nonlinear message set
-			// (loading IntersectionObserver both before AND after the messages)
+		const jumpNotice = ref("");
+		let jumpHighlightTimer: ReturnType<typeof setTimeout> | null = null;
+
+		// Opens the channel and scrolls to the searched message. Only messages that are
+		// already loaded in the channel can be reached, older history is not fetched here.
+		const jump = async (message: ClientMessage) => {
+			const target = channel.value;
+
+			if (!target) {
+				return;
+			}
+
+			const time = new Date(message.time).getTime();
+			const loaded = target.messages.find(
+				(m) =>
+					new Date(m.time).getTime() === time &&
+					m.from?.nick === message.from?.nick &&
+					m.text === message.text
+			);
+
+			if (!loaded) {
+				jumpNotice.value = "That message is not in the loaded history of this channel.";
+				return;
+			}
+
+			jumpNotice.value = "";
+			switchToChannel(target);
+			await nextTick();
+
+			const el = document.getElementById(`msg-${loaded.id}`);
+
+			if (!el) {
+				return;
+			}
+
+			el.scrollIntoView({block: "center", behavior: "smooth"});
+			el.classList.add("highlight");
+
+			if (jumpHighlightTimer !== null) {
+				clearTimeout(jumpHighlightTimer);
+			}
+
+			jumpHighlightTimer = setTimeout(() => {
+				jumpHighlightTimer = null;
+				el.classList.remove("highlight");
+			}, 2000);
 		};
 
 		watch(
@@ -315,6 +358,7 @@ export default defineComponent({
 			onShowMoreClick,
 			jumpToBottom,
 			jump,
+			jumpNotice,
 		};
 	},
 });
