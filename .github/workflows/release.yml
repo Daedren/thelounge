@@ -12,6 +12,8 @@ on:
 jobs:
   release:
     name: Release workflow
+    # Only the upstream project publishes to npm. Forks skip this job.
+    if: github.repository == 'thelounge/thelounge'
 
     runs-on: ubuntu-latest
 

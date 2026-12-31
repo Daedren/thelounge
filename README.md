@@ -93,3 +93,38 @@ Before submitting any change, make sure to:
 
 To ensure that you don't commit files that fail the linting, you can install a pre-commit git hook.
 Execute `yarn githooks-install` to do so.
+
+## Docker image for this fork
+
+This fork publishes its own Docker image to the GitHub Container Registry, built from this repository's source on every push to the `all-features` branch and on every `v*` tag:
+
+```
+ghcr.io/daedren/thelounge
+```
+
+Tags:
+
+- `latest`: the latest build of the `all-features` branch
+- `<version>`: for a `v*` tag, such as `4.6.0-pre.2` for `v4.6.0-pre.2`
+- `sha-<short>`: the commit the image was built from
+
+The image is a drop-in replacement for `thelounge/thelounge`. It uses the same `/var/opt/thelounge` volume, runs as the `node` user, and exposes port 9000, so existing data, users, configuration and plugins keep working. To switch an existing `docker-compose.yml`, change the image line:
+
+```yaml
+services:
+  thelounge:
+    # image: thelounge/thelounge:latest
+    image: ghcr.io/daedren/thelounge:latest
+    volumes:
+      - thelounge:/var/opt/thelounge
+    ports:
+      - "9000:9000"
+```
+
+Pulling a private GHCR package requires logging in first, with a GitHub token that has the `read:packages` scope:
+
+```sh
+$ echo "$GITHUB_TOKEN" | docker login ghcr.io -u Daedren --password-stdin
+```
+
+Alternatively, set the package's visibility to public in the GitHub package settings, and no login is needed.
