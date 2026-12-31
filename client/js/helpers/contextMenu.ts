@@ -5,6 +5,7 @@ import {switchToChannel} from "../router";
 import {TypedStore} from "../store";
 import useCloseChannel from "../hooks/use-close-channel";
 import {ChanType} from "../../../shared/types/chan";
+import {canPinChannel, isPinnedChannel, setPinnedChannel} from "./pinnedChannels";
 
 type BaseContextMenuItem = {
 	label: string;
@@ -222,6 +223,19 @@ export function generateChannelContextMenu(
 					target: channel.id,
 					setMutedTo: !channel.muted,
 				});
+			},
+		});
+	}
+
+	if (canPinChannel(channel)) {
+		const pinned = isPinnedChannel(network, channel);
+
+		items.push({
+			label: pinned ? "Unpin from favorites" : "Pin to favorites",
+			type: "item",
+			class: "pin",
+			action() {
+				setPinnedChannel(network, channel, !pinned);
 			},
 		});
 	}

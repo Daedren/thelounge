@@ -60,6 +60,7 @@ export default defineComponent({
 		},
 		active: Boolean,
 		isFiltering: Boolean,
+		alwaysVisible: Boolean,
 	},
 	setup(props) {
 		const store = useStore();
