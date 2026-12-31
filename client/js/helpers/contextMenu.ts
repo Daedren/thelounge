@@ -6,6 +6,7 @@ import {TypedStore} from "../store";
 import useCloseChannel from "../hooks/use-close-channel";
 import {ChanType} from "../../../shared/types/chan";
 import {canPinChannel, isPinnedChannel, setPinnedChannel} from "./pinnedChannels";
+import {savePinnedChannels} from "../socket-events/pinned";
 
 type BaseContextMenuItem = {
 	label: string;
@@ -236,6 +237,7 @@ export function generateChannelContextMenu(
 			class: "pin",
 			action() {
 				setPinnedChannel(network, channel, !pinned);
+				savePinnedChannels();
 			},
 		});
 	}

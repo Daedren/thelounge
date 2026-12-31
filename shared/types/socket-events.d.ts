@@ -7,6 +7,7 @@ import {SharedUser} from "./user";
 import {SharedChangelogData} from "./changelog";
 import {SharedConfiguration, LockedSharedConfiguration} from "./config";
 import {SearchResponse, SearchQuery} from "./storage";
+import {SharedPinnedChannel} from "../pinnedChannels";
 
 type Session = {
 	current: boolean;
@@ -49,6 +50,8 @@ interface ServerToClientEvents {
 	"setting:new": EventHandler<{name: string; value: any}>;
 	"setting:all": EventHandler<{[key: string]: any}>;
 
+	"pinned:all": EventHandler<{channels: SharedPinnedChannel[]}>;
+
 	"history:clear": EventHandler<{target: number}>;
 
 	"mute:changed": EventHandler<{target: number; status: boolean}>;
@@ -89,7 +92,12 @@ interface ServerToClientEvents {
 	"msg:special": EventHandler<{chan: number; data?: Record<string, any>}>;
 	msg: EventHandler<{msg: SharedMsg; chan: number; highlight?: number; unread?: number}>;
 
-	init: EventHandler<{active: number; networks: SharedNetwork[]; token?: string}>;
+	init: EventHandler<{
+		active: number;
+		networks: SharedNetwork[];
+		token?: string;
+		pinnedChannels?: SharedPinnedChannel[] | null;
+	}>;
 
 	"search:results": (response: SearchResponse) => void;
 
@@ -152,6 +160,8 @@ interface ClientToServerEvents {
 
 	"setting:get": NoPayloadEventHandler;
 	"setting:set": EventHandler<{name: string; value: any}>;
+
+	"pinned:set": EventHandler<{channels: SharedPinnedChannel[]}>;
 
 	"sessions:get": NoPayloadEventHandler;
 

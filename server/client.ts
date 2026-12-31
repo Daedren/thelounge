@@ -11,6 +11,7 @@ import Config from "./config";
 import {condensedTypes} from "../shared/irc";
 import {MessageType} from "../shared/types/msg";
 import {SharedMention} from "../shared/types/mention";
+import {SharedPinnedChannel} from "../shared/pinnedChannels";
 
 import inputs from "./plugins/inputs";
 import PublicClient from "./plugins/packages/publicClient";
@@ -90,6 +91,7 @@ export type UserConfig = {
 		isSecure?: boolean;
 	};
 	networks?: NetworkConfig[];
+	pinnedChannels?: SharedPinnedChannel[];
 };
 
 class Client {
