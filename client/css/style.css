@@ -358,7 +358,8 @@ p {
 .jump-to-input::before,
 .password-container .reveal-password span,
 #sidebar .collapse-network-icon::before,
-#chat .msg .msg-actions button::before {
+#chat .msg .msg-actions button::before,
+#form #format::before {
 	font: normal normal normal 14px/1 FontAwesome;
 	font-size: inherit; /* Can't have font-size inherit on line above, so need to override */
 	-webkit-font-smoothing: antialiased;
@@ -420,6 +421,7 @@ p {
 
 #form #upload::before { content: "\f0c6"; /* https://fontawesome.com/icons/paperclip?style=solid */ }
 #form #submit::before { content: "\f1d8"; /* http://fontawesome.io/icon/paper-plane/ */ }
+#form #format::before { content: "\f031"; /* http://fontawesome.io/icon/font/ */ }
 
 #chat .msg[data-type="away"] .from::before,
 #chat .msg[data-type="back"] .from::before {
@@ -2457,12 +2459,6 @@ part/quit messages where we don't load previews (adds a blank line otherwise) */
 	padding: 0;
 	background: none;
 	border: 0;
-}
-
-#form #format::before {
-	font-family: "Font Awesome 5 Free";
-	font-weight: 900;
-	content: "\f031"; /* https://fontawesome.com/icons/font?style=solid */
 }
 
 #form #format[aria-expanded="true"] {
