@@ -9,6 +9,8 @@ export type DeletionRequest = {
 	olderThanDays: number;
 	messageTypes: MessageType[] | null; // null means no restriction
 	limit: number; // -1 means unlimited
+	networks?: string[] | null; // only delete messages of these network uuids, null/undefined means all
+	excludeNetworks?: string[]; // never delete messages of these network uuids
 };
 
 interface MessageStorage {
