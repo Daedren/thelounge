@@ -358,7 +358,8 @@ p {
 .jump-to-input::before,
 .password-container .reveal-password span,
 #sidebar .collapse-network-icon::before,
-#chat .msg .msg-actions button::before {
+#chat .msg .msg-actions button::before,
+#form #format::before {
 	font: normal normal normal 14px/1 FontAwesome;
 	font-size: inherit; /* Can't have font-size inherit on line above, so need to override */
 	-webkit-font-smoothing: antialiased;
@@ -420,6 +421,7 @@ p {
 
 #form #upload::before { content: "\f0c6"; /* https://fontawesome.com/icons/paperclip?style=solid */ }
 #form #submit::before { content: "\f1d8"; /* http://fontawesome.io/icon/paper-plane/ */ }
+#form #format::before { content: "\f031"; /* http://fontawesome.io/icon/font/ */ }
 
 #chat .msg[data-type="away"] .from::before,
 #chat .msg[data-type="back"] .from::before {
@@ -2442,6 +2444,76 @@ part/quit messages where we don't load previews (adds a blank line otherwise) */
 #form #upload[disabled],
 #form #submit[disabled] {
 	opacity: 0.5;
+}
+
+/* Formatting toggle and toolbar: only shown on small (touch) screens */
+#form #format {
+	display: none;
+	color: #607992;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	height: 32px;
+	width: 32px;
+	flex: 0 0 auto;
+	padding: 0;
+	background: none;
+	border: 0;
+}
+
+#form #format[aria-expanded="true"] {
+	color: #2e7bcf;
+}
+
+.format-toolbar {
+	display: flex;
+	flex: 1 0 100%;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 2px 4px 6px;
+}
+
+.format-toolbar-button {
+	min-width: 36px;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid #e7e7e7;
+	border-radius: 2px;
+	background: var(--form-bg-color);
+	color: #607992;
+	font: inherit;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.format-toolbar-button:active {
+	background: #e7e7e7;
+}
+
+.format-bold {
+	font-weight: 700;
+}
+
+.format-italic {
+	font-style: italic;
+}
+
+.format-underline {
+	text-decoration: underline;
+}
+
+.format-strike {
+	text-decoration: line-through;
+}
+
+.format-mono {
+	font-family: monospace;
+}
+
+@media (max-width: 768px) {
+	#form #format {
+		display: inline-block;
+	}
 }
 
 #mentions-popup-container,
