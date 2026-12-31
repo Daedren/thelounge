@@ -92,6 +92,7 @@ export type ConfigType = {
 	maxHistory: number;
 	https: Https;
 	theme: string;
+	autoAwayDelay: number;
 	prefetch: boolean;
 	disableMediaPreview: boolean;
 	prefetchStorage: boolean;
