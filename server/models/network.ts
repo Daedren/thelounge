@@ -86,7 +86,25 @@ export type NetworkConfig = {
 	proxyEnabled: boolean;
 	highlightRegex?: string;
 	ignoreList: any[];
+	logMaxAgeDays?: number;
 };
+
+// Per-network override of storagePolicy.maxAgeDays for saved logs.
+// Returns undefined (use the global policy) for empty or invalid values.
+// -1 keeps this network's logs forever, other values are a number of days.
+export function parseLogMaxAgeDays(value: unknown): number | undefined {
+	if (value === null || value === undefined || value === "") {
+		return undefined;
+	}
+
+	const days = Number(value);
+
+	if (!Number.isInteger(days) || days < -1) {
+		return undefined;
+	}
+
+	return days;
+}
 
 class Network {
 	nick!: string;
@@ -113,6 +131,7 @@ class Network {
 	proxyPassword!: string;
 	proxyEnabled!: boolean;
 	highlightRegex?: RegExp;
+	logMaxAgeDays?: number;
 
 	irc?: IrcFramework.Client & {
 		options?: NetworkIrcOptions;
@@ -429,6 +448,10 @@ class Network {
 		this.proxyPassword = String(args.proxyPassword || "");
 		this.proxyEnabled = !!args.proxyEnabled;
 
+		if (args.logMaxAgeDays !== undefined) {
+			this.logMaxAgeDays = parseLogMaxAgeDays(args.logMaxAgeDays);
+		}
+
 		// Split commands into an array
 		this.commands = String(args.commands || "")
 			.replace(/\r\n|\r|\n/g, "\n")
@@ -614,6 +637,7 @@ class Network {
 			"proxyPort",
 			"proxyUsername",
 			"proxyPassword",
+			"logMaxAgeDays",
 		];
 
 		if (!Config.values.lockNetwork) {
@@ -656,7 +680,12 @@ class Network {
 			"proxyUsername",
 			"proxyEnabled",
 			"proxyPassword",
+			"logMaxAgeDays",
 		]) as Network;
+
+		if (this.logMaxAgeDays === undefined) {
+			delete network.logMaxAgeDays;
+		}
 
 		network.channels = this.channels
 			.filter(function (channel) {

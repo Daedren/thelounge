@@ -318,6 +318,10 @@ module.exports = {
 	//   - `statusOnly`: Only delete message types which are status related (e.g. away, back, join, parts, mode, ctcp...)
 	//     but keep actual messages from nicks. This keeps the DB size down while retaining "precious" messages.
 	//   - `everything`: Delete everything, including messages from irc nicks
+	//
+	// Each network can override `maxAgeDays` with its own `logMaxAgeDays` in the
+	// user's configuration file: a number of days, or `-1` to keep that network's
+	// logs forever. Networks without it use the global `maxAgeDays`.
 	storagePolicy: {
 		enabled: false,
 		maxAgeDays: 7,

@@ -224,6 +224,46 @@ describe("SQLite unit tests", function () {
 		messages = store.getMessages(net, chan, () => id++);
 		expect(messages.map((m) => m.type)).to.have.ordered.members([MessageType.AWAY]);
 	});
+
+	it("deletes only the networks it should", function () {
+		const baseDate = new Date();
+		const chan = {name: "#channel"} as any;
+
+		for (const uuid of ["netA", "netB", "netC"]) {
+			for (let i = 0; i < 3; ++i) {
+				store.index(
+					{uuid} as any,
+					chan,
+					new Msg({time: dateAddDays(baseDate, -10), text: `${uuid} ${i}`})
+				);
+			}
+		}
+
+		const delReq: DeletionRequest = {
+			messageTypes: null,
+			limit: 100,
+			olderThanDays: 5,
+			networks: ["netA"],
+		};
+
+		// an empty network list selects nothing
+		expect(store.deleteMessages({...delReq, networks: []})).to.equal(0);
+
+		expect(store.deleteMessages(delReq)).to.equal(3, "netA should be deleted");
+
+		const delAllExcept = {
+			messageTypes: null,
+			limit: 100,
+			olderThanDays: 5,
+			networks: null,
+			excludeNetworks: ["netB"],
+		};
+		expect(store.deleteMessages(delAllExcept)).to.equal(3, "only netC should be deleted");
+
+		let id = 0;
+		const left = store.getMessages({uuid: "netB"} as any, chan, () => id++);
+		expect(left.length).to.equal(3, "netB messages should be kept");
+	});
 });
 
 describe("SQLite Message Storage", function () {

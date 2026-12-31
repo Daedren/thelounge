@@ -109,9 +109,11 @@ function cleanUser(manager: ClientManager, user: string) {
 		return;
 	}
 
+	const conf = manager.readUserConfig(user);
+	const networks = conf ? conf.networks || [] : [];
 	const sqlite = new SqliteMessageStorage(user);
 	sqlite.enable();
-	const cleaner = new StorageCleaner(sqlite);
+	const cleaner = new StorageCleaner(sqlite, () => networks);
 	const num_deleted = cleaner.runDeletesNoLimit();
 	log.info(`deleted ${num_deleted} messages`);
 	log.info("running a vacuum now, this might take a while");

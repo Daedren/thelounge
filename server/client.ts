@@ -16,7 +16,12 @@ import inputs from "./plugins/inputs";
 import PublicClient from "./plugins/packages/publicClient";
 import SqliteMessageStorage from "./plugins/messageStorage/sqlite";
 import TextFileMessageStorage from "./plugins/messageStorage/text";
-import Network, {IgnoreListItem, NetworkConfig, NetworkWithIrcFramework} from "./models/network";
+import Network, {
+	IgnoreListItem,
+	NetworkConfig,
+	NetworkWithIrcFramework,
+	parseLogMaxAgeDays,
+} from "./models/network";
 import ClientManager from "./clientManager";
 import {MessageStorage} from "./plugins/messageStorage/types";
 import {StorageCleaner} from "./storageCleaner";
@@ -136,13 +141,9 @@ class Client {
 			if (Config.values.messageStorage.includes("sqlite")) {
 				client.messageProvider = new SqliteMessageStorage(client.name);
 
-				if (Config.values.storagePolicy.enabled) {
-					log.info(
-						`Activating storage cleaner. Policy: ${Config.values.storagePolicy.deletionPolicy}. MaxAge: ${Config.values.storagePolicy.maxAgeDays} days`
-					);
-					const cleaner = new StorageCleaner(client.messageProvider);
-					cleaner.start();
-				}
+				// Always started: networks can have their own log expiry, even if the global policy is off
+				const cleaner = new StorageCleaner(client.messageProvider, () => client.networks);
+				cleaner.start();
 
 				client.messageStorage.push(client.messageProvider);
 			}
@@ -338,6 +339,7 @@ class Client {
 			proxyPort: parseInt(args.proxyPort, 10),
 			proxyUsername: String(args.proxyUsername || ""),
 			proxyPassword: String(args.proxyPassword || ""),
+			logMaxAgeDays: parseLogMaxAgeDays(args.logMaxAgeDays),
 		});
 	}
 

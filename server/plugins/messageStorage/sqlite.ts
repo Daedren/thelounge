@@ -510,6 +510,22 @@ class SqliteMessageStorage implements SearchableMessageStorage {
 			params.push(...req.messageTypes);
 		}
 
+		if (req.networks) {
+			if (req.networks.length === 0) {
+				return 0; // nothing is selected for this policy
+			}
+
+			const placeholder = new Array(req.networks.length).fill("?").join(",");
+			sql += `and network in (${placeholder})\n`;
+			params.push(...req.networks);
+		}
+
+		if (req.excludeNetworks && req.excludeNetworks.length > 0) {
+			const placeholder = new Array(req.excludeNetworks.length).fill("?").join(",");
+			sql += `and network not in (${placeholder})\n`;
+			params.push(...req.excludeNetworks);
+		}
+
 		sql += "order by time asc\n";
 		sql += "limit ?\n";
 		params.push(req.limit);
