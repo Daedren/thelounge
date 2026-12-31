@@ -28,6 +28,24 @@
 				@focus="activateSearch"
 			/>
 		</div>
+		<div
+			v-if="!searchText && pinnedItems.length"
+			class="pinned-channels"
+			role="group"
+			aria-label="Favorite channels"
+		>
+			<div class="pinned-channels-title">Favorites</div>
+			<Channel
+				v-for="item in pinnedItems"
+				:key="item.network.uuid + '-' + item.channel.id"
+				:channel="item.channel"
+				:network="item.network"
+				:active="
+					store.state.activeChannel && item.channel === store.state.activeChannel.channel
+				"
+				:always-visible="true"
+			/>
+		</div>
 		<div v-if="searchText" class="jump-to-results">
 			<div v-if="results.length">
 				<div
@@ -181,6 +199,19 @@
 	overflow: auto;
 }
 
+.pinned-channels {
+	margin-bottom: 8px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.pinned-channels-title {
+	padding: 4px 14px;
+	font-size: 12px;
+	text-transform: uppercase;
+	color: rgba(255, 255, 255, 0.5);
+}
+
 .jump-to-results .no-results {
 	margin: 14px 8px;
 	text-align: center;
@@ -213,6 +244,7 @@ import {filter as fuzzyFilter} from "fuzzy";
 import NetworkLobby from "./NetworkLobby.vue";
 import Channel from "./Channel.vue";
 import JoinChannel from "./JoinChannel.vue";
+import {canPinChannel, isPinnedChannel} from "../js/helpers/pinnedChannels";
 
 import socket from "../js/socket";
 import collapseNetworkHelper from "../js/helpers/collapseNetwork";
@@ -275,6 +307,22 @@ export default defineComponent({
 			}).map((item) => item.original);
 
 			return newResults;
+		});
+
+		// Favorite channels from all networks, shown in one list above the networks.
+		// Lobbies are never pinned, so they are not included.
+		const pinnedItems = computed<NetChan[]>(() => {
+			const result: NetChan[] = [];
+
+			for (const network of store.state.networks) {
+				for (const channel of network.channels) {
+					if (canPinChannel(channel) && isPinnedChannel(network, channel)) {
+						result.push({channel, network});
+					}
+				}
+			}
+
+			return result;
 		});
 
 		const collapseNetwork = (event: Mousetrap.ExtendedKeyboardEvent) => {
@@ -553,6 +601,7 @@ export default defineComponent({
 			searchInput,
 			searchText,
 			results,
+			pinnedItems,
 			activeSearchItem,
 			LONG_TOUCH_DURATION,
 

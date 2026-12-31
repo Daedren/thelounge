@@ -53,12 +53,17 @@ export default defineComponent({
 		},
 		active: Boolean,
 		isFiltering: Boolean,
+		// Favorites are shown even when their network is collapsed
+		alwaysVisible: Boolean,
 	},
 	setup(props) {
 		const store = useStore();
 		const activeChannel = computed(() => store.state.activeChannel);
 		const isChannelVisible = computed(
-			() => props.isFiltering || !isChannelCollapsed(props.network, props.channel)
+			() =>
+				props.isFiltering ||
+				props.alwaysVisible ||
+				!isChannelCollapsed(props.network, props.channel)
 		);
 
 		const getAriaLabel = () => {
